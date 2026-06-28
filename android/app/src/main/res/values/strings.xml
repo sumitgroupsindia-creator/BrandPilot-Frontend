@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">BrandPilot</string>
+    <string name="title_activity_main">BrandPilot</string>
+    <string name="package_name">com.brandpilot.app</string>
+    <string name="custom_url_scheme">com.brandpilot.app</string>
+</resources>

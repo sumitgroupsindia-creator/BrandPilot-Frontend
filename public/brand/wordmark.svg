@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 220" fill="none">
+  <defs>
+    <linearGradient id="wm-bg" x1="0" y1="0" x2="220" y2="220" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#FB923C"/>
+      <stop offset="0.5" stop-color="#EC4899"/>
+      <stop offset="1" stop-color="#6366F1"/>
+    </linearGradient>
+    <linearGradient id="wm-text" x1="240" y1="60" x2="700" y2="180" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#0F172A"/>
+      <stop offset="1" stop-color="#334155"/>
+    </linearGradient>
+  </defs>
+
+  <!-- Monogram -->
+  <rect x="10" y="10" width="200" height="200" rx="48" fill="url(#wm-bg)"/>
+  <path d="M68 50 H110 a36 36 0 0 1 36 36 v0 a32 32 0 0 1 -22 31 a34 34 0 0 1 26 33 v0 a36 36 0 0 1 -36 36 H68 Z"
+        fill="#FFFFFF"/>
+  <path d="M94 78 H110 a14 14 0 0 1 0 28 H94 Z" fill="url(#wm-bg)"/>
+  <path d="M94 126 H114 a16 16 0 0 1 0 32 H94 Z" fill="url(#wm-bg)"/>
+  <path d="M150 88 L186 110 L150 132 L160 110 Z" fill="#FFFFFF"/>
+
+  <!-- Wordmark -->
+  <text x="240" y="138" font-family="Inter, ui-sans-serif, system-ui, sans-serif"
+        font-size="92" font-weight="900" letter-spacing="-3" fill="url(#wm-text)">
+    BrandPilot
+  </text>
+  <text x="244" y="180" font-family="Inter, ui-sans-serif, system-ui, sans-serif"
+        font-size="20" font-weight="600" letter-spacing="6" fill="#64748B">
+    DESIGN · ANYWHERE
+  </text>
+</svg>

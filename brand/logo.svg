@@ -1,0 +1,74 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="BrandPilot">
+  <defs>
+    <linearGradient id="bp-bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#F97316"/>
+      <stop offset="55%" stop-color="#EC4899"/>
+      <stop offset="100%" stop-color="#6366F1"/>
+    </linearGradient>
+    <linearGradient id="bp-mark" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="1"/>
+      <stop offset="100%" stop-color="#FFFFFF" stop-opacity="0.92"/>
+    </linearGradient>
+    <linearGradient id="bp-accent" x1="0" y1="1" x2="1" y2="0">
+      <stop offset="0%" stop-color="#FFD27A"/>
+      <stop offset="100%" stop-color="#FFFFFF"/>
+    </linearGradient>
+    <radialGradient id="bp-shine" cx="0.3" cy="0.2" r="0.9">
+      <stop offset="0%" stop-color="#FFFFFF" stop-opacity="0.35"/>
+      <stop offset="60%" stop-color="#FFFFFF" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="bp-shadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="6"/>
+      <feOffset dx="0" dy="8" result="off"/>
+      <feComponentTransfer><feFuncA type="linear" slope="0.18"/></feComponentTransfer>
+      <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <!-- Rounded squircle container -->
+  <rect x="0" y="0" width="512" height="512" rx="112" ry="112" fill="url(#bp-bg)"/>
+  <!-- Soft top-left highlight -->
+  <rect x="0" y="0" width="512" height="512" rx="112" ry="112" fill="url(#bp-shine)"/>
+
+  <!-- Stylised "BP" with a paper-plane / flight stroke -->
+  <g filter="url(#bp-shadow)">
+    <!-- "B" formed by two stacked round lobes + spine -->
+    <path d="
+      M 140 116
+      L 140 396
+      L 246 396
+      C 312 396 354 363 354 314
+      C 354 280 333 256 300 247
+      C 326 237 343 215 343 188
+      C 343 144 305 116 250 116
+      Z
+      M 198 168
+      L 244 168
+      C 273 168 289 180 289 200
+      C 289 220 273 232 244 232
+      L 198 232
+      Z
+      M 198 280
+      L 249 280
+      C 282 280 300 292 300 316
+      C 300 340 282 352 249 352
+      L 198 352
+      Z
+    " fill="url(#bp-mark)"/>
+
+    <!-- Accent flight chevron (the "P-pilot" cue) — orange/white gradient tail -->
+    <path d="
+      M 372 138
+      L 410 176
+      L 372 214
+      L 396 190
+      L 318 190
+      L 318 162
+      L 396 162
+      Z
+    " fill="url(#bp-accent)" opacity="0.95"/>
+
+    <!-- Small spark dot -->
+    <circle cx="420" cy="120" r="10" fill="#FFFFFF" opacity="0.9"/>
+  </g>
+</svg>
