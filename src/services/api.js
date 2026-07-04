@@ -1,7 +1,29 @@
 // BrandPilot API Service Layer
 // Connects to SG Digital Poster backend endpoints
 
-import { buildEndpoint, getHeaders, getMultipartHeaders, API_CONFIG } from '../config/api'
+import { buildEndpoint, buildPublicEndpoint, getHeaders } from '../config/api'
+
+function sanitizePayload(payload = {}) {
+  return Object.fromEntries(
+    Object.entries(payload).filter(([, value]) => value !== undefined && value !== null && value !== ''),
+  )
+}
+
+function createFormData(payload = {}) {
+  const formData = new FormData()
+  Object.entries(payload).forEach(([key, value]) => {
+    if (value === undefined || value === null || value === '') return
+    formData.append(key, value)
+  })
+  return formData
+}
+
+async function postJson(endpoint, payload = {}) {
+  return apiRequest(endpoint, {
+    method: 'POST',
+    body: JSON.stringify(sanitizePayload(payload)),
+  })
+}
 
 // Generic API request handler
 async function apiRequest(endpoint, options = {}) {
@@ -38,6 +60,43 @@ async function apiRequest(endpoint, options = {}) {
     return data
   } catch (error) {
     console.error('API Error:', error)
+    throw error
+  }
+}
+
+async function publicApiRequest(path, options = {}) {
+  const url = buildPublicEndpoint(path)
+  const isFormData = typeof FormData !== 'undefined' && options.body instanceof FormData
+  const headers = isFormData
+    ? { Accept: 'application/json', ...(options.headers || {}) }
+    : getHeaders(options.headers)
+
+  try {
+    const response = await fetch(url, {
+      ...options,
+      headers,
+    })
+
+    const text = await response.text()
+    let data
+    try {
+      data = text ? JSON.parse(text) : {}
+    } catch {
+      const snippet = text.slice(0, 200)
+      throw new Error(
+        response.ok
+          ? `Invalid JSON response from server: ${snippet}`
+          : `Request failed (${response.status}): ${snippet || response.statusText}`,
+      )
+    }
+
+    if (!response.ok) {
+      throw new Error(data?.message || `Request failed (${response.status})`)
+    }
+
+    return data
+  } catch (error) {
+    console.error('Public API Error:', error)
     throw error
   }
 }
@@ -124,8 +183,7 @@ export const contentService = {
   
   // Search
   async search(keyword) {
-    // Implement search logic based on your backend
-    return apiRequest(`search?keyword=${keyword}`)
+    return postJson('search', { keyword })
   },
 }
 
@@ -140,10 +198,12 @@ export const businessService = {
   async addBusiness(businessData, logoFile) {
     const formData = new FormData()
     Object.keys(businessData).forEach(key => {
-      formData.append(key, businessData[key])
+      const value = businessData[key]
+      if (value === undefined || value === null || value === '') return
+      formData.append(key, value)
     })
     if (logoFile) {
-      formData.append('logo', logoFile)
+      formData.append('bussinessImage', logoFile)
     }
     
     return apiRequest('add-business', {
@@ -157,10 +217,12 @@ export const businessService = {
   async updateBusiness(businessData, logoFile) {
     const formData = new FormData()
     Object.keys(businessData).forEach(key => {
-      formData.append(key, businessData[key])
+      const value = businessData[key]
+      if (value === undefined || value === null || value === '') return
+      formData.append(key, value)
     })
     if (logoFile) {
-      formData.append('logo', logoFile)
+      formData.append('bussinessImage', logoFile)
     }
     
     return apiRequest('update-business', {
@@ -172,27 +234,12 @@ export const businessService = {
   
   // Delete business
   async deleteBusiness(businessId) {
-    const formData = new FormData()
-    formData.append('bussinessId', businessId)
-    
-    return apiRequest('delete-business', {
-      method: 'POST',
-      body: formData,
-      headers: {},
-    })
+    return postJson('delete-business', { bussinessId: businessId })
   },
   
   // Set default business
   async setDefaultBusiness(userId, businessId) {
-    const formData = new FormData()
-    formData.append('userId', userId)
-    formData.append('bussinessId', businessId)
-    
-    return apiRequest('set-default-business', {
-      method: 'POST',
-      body: formData,
-      headers: {},
-    })
+    return postJson('set-default-business', { userId, bussinessId: businessId })
   },
   
   // Get business categories
@@ -215,26 +262,12 @@ export const editorService = {
   
   // Search stickers
   async searchStickers(keyword) {
-    const formData = new FormData()
-    formData.append('key', keyword)
-    
-    return apiRequest('search-sticker', {
-      method: 'POST',
-      body: formData,
-      headers: {},
-    })
+    return postJson('search-sticker', { keyword })
   },
   
   // Get frames by ratio
   async getFrames(ratio) {
-    const formData = new FormData()
-    formData.append('ratio', ratio)
-    
-    return apiRequest('poster-json', {
-      method: 'POST',
-      body: formData,
-      headers: {},
-    })
+    return postJson('poster-json', { ratio })
   },
   
   // Get languages
@@ -247,19 +280,13 @@ export const editorService = {
 export const vcardService = {
   // Create VCard
   async createVCard(vcardData, imageFile) {
-    const formData = new FormData()
-    Object.keys(vcardData).forEach(key => {
-      formData.append(key, vcardData[key])
-    })
+    const payload = { ...vcardData }
     if (imageFile) {
-      formData.append('image', imageFile)
+      const upload = await this.uploadImage(imageFile)
+      payload.image = upload?.url || ''
     }
-    
-    return apiRequest('profile-card', {
-      method: 'POST',
-      body: formData,
-      headers: {},
-    })
+
+    return postJson('profile-card', payload)
   },
   
   // Get VCards
@@ -270,7 +297,7 @@ export const vcardService = {
   // Upload profile card image
   async uploadImage(imageFile) {
     const formData = new FormData()
-    formData.append('image', imageFile)
+    formData.append('profile_image', imageFile)
     
     return apiRequest('profile-card-image-upload', {
       method: 'POST',
@@ -289,16 +316,7 @@ export const productService = {
   
   // Send enquiry
   async sendEnquiry(enquiryData) {
-    const formData = new FormData()
-    Object.keys(enquiryData).forEach(key => {
-      formData.append(key, enquiryData[key])
-    })
-    
-    return apiRequest('inquiry', {
-      method: 'POST',
-      body: formData,
-      headers: {},
-    })
+    return postJson('inquiry', enquiryData)
   },
 }
 
@@ -311,29 +329,12 @@ export const subscriptionService = {
   
   // Validate coupon
   async validateCoupon(userId, couponCode) {
-    const formData = new FormData()
-    formData.append('userId', userId)
-    formData.append('code', couponCode)
-    
-    return apiRequest('coupon-code-validation', {
-      method: 'POST',
-      body: formData,
-      headers: {},
-    })
+    return postJson('coupon-code-validation', { userId, code: couponCode })
   },
   
   // Create payment
   async createPayment(paymentData) {
-    const formData = new FormData()
-    Object.keys(paymentData).forEach(key => {
-      formData.append(key, paymentData[key])
-    })
-    
-    return apiRequest('create-payment', {
-      method: 'POST',
-      body: formData,
-      headers: {},
-    })
+    return postJson('create-payment', paymentData)
   },
 }
 
@@ -346,16 +347,7 @@ export const referralService = {
   
   // Send withdraw request
   async sendWithdrawRequest(requestData) {
-    const formData = new FormData()
-    Object.keys(requestData).forEach(key => {
-      formData.append(key, requestData[key])
-    })
-    
-    return apiRequest('withdraw-request', {
-      method: 'POST',
-      body: formData,
-      headers: {},
-    })
+    return postJson('withdraw-request', requestData)
   },
 }
 
@@ -373,16 +365,30 @@ export const appService = {
   
   // Send contact message
   async sendContact(contactData) {
-    const formData = new FormData()
-    Object.keys(contactData).forEach(key => {
-      formData.append(key, contactData[key])
-    })
-    
-    return apiRequest('contact-massage', {
-      method: 'POST',
-      body: formData,
-      headers: {},
-    })
+    return postJson('contact-massage', contactData)
+  },
+
+  // Backward-compatible alias used in existing screens.
+  async contactUs(contactData) {
+    return this.sendContact(contactData)
+  },
+
+  // Fetch HTML policy pages served by backend.
+  async getPolicy(type = 'privacy') {
+    const map = {
+      privacy: 'privacy-policy',
+      refund: 'refund-policy',
+      terms: 'terms-condition',
+      deletion: 'account-deletion-policy',
+    }
+    const path = map[type] || map.privacy
+    const url = buildPublicEndpoint(path)
+    const response = await fetch(url, { headers: { Accept: 'text/html' } })
+    const content = await response.text()
+    if (!response.ok) {
+      throw new Error(`Request failed (${response.status})`)
+    }
+    return { content }
   },
   
   // Get user custom frames
@@ -400,46 +406,81 @@ export const appService = {
 export const profileService = {
   // Update profile
   async updateProfile(userId, profileData, imageFile) {
-    const formData = new FormData()
-    formData.append('userId', userId)
-    Object.keys(profileData).forEach(key => {
-      formData.append(key, profileData[key])
-    })
-    if (imageFile) {
-      formData.append('profile', imageFile)
+    const payload = {
+      userId,
+      ...profileData,
+      mobile_no: profileData?.mobile_no ?? profileData?.mobile ?? profileData?.phone,
     }
-    
-    return apiRequest('profile-update', {
-      method: 'POST',
-      body: formData,
-      headers: {},
-    })
+
+    if (imageFile) {
+      const formData = createFormData(payload)
+      formData.append('image', imageFile)
+
+      return apiRequest('profile-update', {
+        method: 'POST',
+        body: formData,
+        headers: {},
+      })
+    }
+
+    return postJson('profile-update', payload)
+  },
+
+  // Backward-compatible alias used in existing screens.
+  async update(userId, profileData, imageFile) {
+    return this.updateProfile(userId, profileData, imageFile)
   },
   
   // Change password
   async changePassword(userId, oldPassword, newPassword) {
-    const formData = new FormData()
-    formData.append('userId', userId)
-    formData.append('old_password', oldPassword)
-    formData.append('password', newPassword)
-    
-    return apiRequest('change-password', {
-      method: 'POST',
-      body: formData,
-      headers: {},
+    return postJson('change-password', {
+      userId,
+      old_password: oldPassword,
+      password: newPassword,
     })
   },
   
   // Delete account
   async deleteAccount(userId) {
-    const formData = new FormData()
-    formData.append('userId', userId)
-    
-    return apiRequest('user-account-delete', {
+    return postJson('user-account-delete', { userId })
+  },
+}
+
+// AI Generation Services (Fal pipeline)
+export const aiService = {
+  async generateImage(prompt) {
+    return publicApiRequest('api/generate-image', {
       method: 'POST',
-      body: formData,
-      headers: {},
+      body: JSON.stringify({ prompt }),
     })
+  },
+
+  async generateVideo({ imageFile, imageUrl, prompt, duration = 5 }) {
+    if (imageFile) {
+      const formData = new FormData()
+      formData.append('image', imageFile)
+      formData.append('prompt', prompt)
+      formData.append('duration', String(duration))
+
+      return publicApiRequest('api/generate-video', {
+        method: 'POST',
+        body: formData,
+        headers: {},
+      })
+    }
+
+    return publicApiRequest('api/generate-video', {
+      method: 'POST',
+      body: JSON.stringify({
+        image_url: imageUrl,
+        prompt,
+        duration,
+      }),
+    })
+  },
+
+  async getVideoStatus(taskId) {
+    return publicApiRequest(`api/video-status/${encodeURIComponent(taskId)}`)
   },
 }
 
@@ -454,4 +495,5 @@ export default {
   referral: referralService,
   app: appService,
   profile: profileService,
+  ai: aiService,
 }
