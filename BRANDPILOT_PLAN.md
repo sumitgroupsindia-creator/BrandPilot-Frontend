@@ -17,7 +17,7 @@ BrandPilot ek cross-platform poster, branding, and business growth app hoga jo A
 
 ## 3. Existing App Feature Inventory To Carry Forward
 
-Current SG Digital Poster app se ye features BrandPilot mein hone chahiye:
+Current BrandPilot app se ye features BrandPilot mein hone chahiye:
 
 - User onboarding and intro screens
 - Login, forgot password, profile, profile edit
@@ -474,7 +474,7 @@ MVP mein ye complete hona chahiye:
 - App logo and final color palette kya hoga?
 - Login mobile OTP se hoga ya email/password se?
 - Backend Firebase use karna hai ya custom API?
-- Existing SG Digital Poster data/templates migrate karne hain ya fresh start?
+- Existing BrandPilot data/templates migrate karne hain ya fresh start?
 - Subscription plans ka pricing kya hoga?
 - Watermark free users ke liye rahega ya nahi?
 - Web version public users ke liye hoga ya logged-in users ke liye only?

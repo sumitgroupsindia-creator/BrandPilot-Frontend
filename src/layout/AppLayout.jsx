@@ -31,7 +31,7 @@ const workspaceNav = [
   { to: '/vcard', icon: ImageIcon, label: 'VCards' },
   { to: '/products', icon: Briefcase, label: 'Marketplace' },
   { to: '/stories', icon: BookOpen, label: 'Stories' },
-  { to: '/videos', icon: Film, label: 'Videos' },
+  { to: '/ai-studio', icon: Sparkles, label: 'AI Studio' },
 ]
 
 const accountNav = [
@@ -248,7 +248,7 @@ function pageTitle(path) {
   if (path.startsWith('/search')) return 'Search'
   if (path.startsWith('/news')) return 'News'
   if (path.startsWith('/stories')) return 'Stories'
-  if (path.startsWith('/videos')) return 'Videos'
+  if (path.startsWith('/ai-studio') || path.startsWith('/videos')) return 'AI Studio'
   if (path.startsWith('/language')) return 'Language'
   if (path.startsWith('/brand-kit')) return 'Brand Kit'
   if (path.startsWith('/notifications')) return 'Notifications'

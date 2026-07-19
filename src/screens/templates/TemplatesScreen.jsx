@@ -42,7 +42,7 @@ export default function TemplatesScreen() {
   useEffect(() => {
     let cancelled = false
     setLoading(true)
-    // Map preset → API call (festivals/categories backed by SG API)
+    // Map preset → API call (festivals/categories backed by BrandPilot API)
     const fetcher = cat === 'festival'
       ? api.content.getFestivals('1')
       : api.content.getCategories('1')

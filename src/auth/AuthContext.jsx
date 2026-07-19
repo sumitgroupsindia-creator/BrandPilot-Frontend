@@ -2,17 +2,23 @@
 
 import { createContext, useContext, useEffect, useMemo, useState } from 'react'
 import api from '../services/api'
-
-const STORAGE_KEY = 'brandpilot-user'
-const BUSINESS_KEY = 'brandpilot-active-business'
+import {
+  AUTH_SESSION_EXPIRED_EVENT,
+  clearAuthStorage,
+  normalizeAuthUser,
+  normalizeLoginSession,
+  readStoredBusiness,
+  readStoredUser,
+  writeStoredBusiness,
+  writeStoredUser,
+} from './session'
 
 const AuthContext = createContext(null)
 
 export function AuthProvider({ children }) {
-  const [user, setUser] = useState(() => {
+  const [user, setUserState] = useState(() => {
     try {
-      const raw = localStorage.getItem(STORAGE_KEY)
-      return raw ? JSON.parse(raw) : null
+      return readStoredUser()
     } catch {
       return null
     }
@@ -20,39 +26,61 @@ export function AuthProvider({ children }) {
 
   const [activeBusiness, setActiveBusinessState] = useState(() => {
     try {
-      const raw = localStorage.getItem(BUSINESS_KEY)
-      return raw ? JSON.parse(raw) : null
+      return readStoredBusiness()
     } catch {
       return null
     }
   })
 
   useEffect(() => {
-    if (user) localStorage.setItem(STORAGE_KEY, JSON.stringify(user))
-    else localStorage.removeItem(STORAGE_KEY)
+    writeStoredUser(user)
   }, [user])
 
   useEffect(() => {
-    if (activeBusiness) localStorage.setItem(BUSINESS_KEY, JSON.stringify(activeBusiness))
-    else localStorage.removeItem(BUSINESS_KEY)
+    writeStoredBusiness(activeBusiness)
   }, [activeBusiness])
 
+  useEffect(() => {
+    function handleExpiredSession() {
+      setUserState(null)
+      setActiveBusinessState(null)
+    }
+
+    window.addEventListener(AUTH_SESSION_EXPIRED_EVENT, handleExpiredSession)
+    return () => window.removeEventListener(AUTH_SESSION_EXPIRED_EVENT, handleExpiredSession)
+  }, [])
+
+  function setUser(nextUser) {
+    setUserState((current) => normalizeAuthUser(typeof nextUser === 'function' ? nextUser(current) : nextUser, current))
+  }
+
   async function login(email, password) {
+    clearAuthStorage()
+    setUserState(null)
+    setActiveBusinessState(null)
+
     const response = await api.auth.login(email, password)
-    const payload = response?.data || response?.user || response
-    setUser(payload)
+    const nextUser = normalizeLoginSession(response)
+    writeStoredUser(nextUser)
+    setUserState(nextUser)
     return response
   }
 
   async function register(userData) {
     const response = await api.auth.register(userData)
-    const payload = response?.data || response?.user || response
-    if (payload?.id || payload?.email) setUser(payload)
+    const payload = normalizeAuthUser(response, null, { preservePrevious: false })
+    if (payload?.id || payload?.email) {
+      clearAuthStorage()
+      writeStoredUser(payload)
+      setUserState(payload)
+      setActiveBusinessState(null)
+    }
     return response
   }
 
   function logout() {
-    setUser(null)
+    clearAuthStorage()
+    setUserState(null)
     setActiveBusinessState(null)
   }
 
@@ -72,4 +100,8 @@ export function useAuth() {
   const ctx = useContext(AuthContext)
   if (!ctx) throw new Error('useAuth must be used inside AuthProvider')
   return ctx
+}
+
+export function useOptionalAuth() {
+  return useContext(AuthContext)
 }

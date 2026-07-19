@@ -1,12 +1,12 @@
 // BrandPilot API Configuration
-// Connects to existing SG Digital Poster backend
+// Connects to the BrandPilot backend
 
 export const API_CONFIG = {
   // Backend base URL (override with VITE_API_BASE_URL in .env.local)
-  BASE_URL: import.meta.env.VITE_API_BASE_URL || 'https://panel.sumitgroups.com/',
+  BASE_URL: import.meta.env.VITE_API_BASE_URL || 'https://api2.sumitgroups.com/',
 
   // Public API base URL for routes that do not use legacy API key prefix (e.g., /api/generate-image)
-  AI_BASE_URL: import.meta.env.VITE_AI_API_BASE_URL || import.meta.env.VITE_API_BASE_URL || 'https://panel.sumitgroups.com/',
+  AI_BASE_URL: import.meta.env.VITE_AI_API_BASE_URL || import.meta.env.VITE_API_BASE_URL || 'https://api2.sumitgroups.com/',
   
   // API key/prefix (override with VITE_API_KEY in .env.local)
   API_KEY: import.meta.env.VITE_API_KEY || '036a1d38e08642d184f8c5be7fb09346',

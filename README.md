@@ -1,6 +1,6 @@
 # BrandPilot
 
-BrandPilot is a React web app for poster, branding, and campaign creation — rebuilt from SG Digital Poster with modern stack. Now connected to production backend at `https://panel.sumitgroups.com/`.
+BrandPilot is a React web app for poster, branding, and campaign creation with a modern stack. Now connected to production backend at `https://panel.sumitgroups.com/`.
 
 **Tagline:** Business poster banana ab pilot mode par.
 

@@ -1,7 +1,8 @@
 // BrandPilot API Service Layer
-// Connects to SG Digital Poster backend endpoints
+// Connects to BrandPilot backend endpoints
 
-import { buildEndpoint, buildPublicEndpoint, getHeaders } from '../config/api'
+import { API_CONFIG, buildEndpoint, buildPublicEndpoint, getHeaders } from '../config/api'
+import { expireAuthSession, extractAccessToken, isValidJwt, readStoredUser } from '../auth/session'
 
 function sanitizePayload(payload = {}) {
   return Object.fromEntries(
@@ -53,6 +54,10 @@ async function apiRequest(endpoint, options = {}) {
       )
     }
 
+    if (response.status === 401) {
+      expireAuthSession()
+    }
+
     if (!response.ok) {
       throw new Error(data?.message || `Request failed (${response.status})`)
     }
@@ -90,6 +95,10 @@ async function publicApiRequest(path, options = {}) {
       )
     }
 
+    if (response.status === 401) {
+      expireAuthSession()
+    }
+
     if (!response.ok) {
       throw new Error(data?.message || `Request failed (${response.status})`)
     }
@@ -99,6 +108,66 @@ async function publicApiRequest(path, options = {}) {
     console.error('Public API Error:', error)
     throw error
   }
+}
+
+function getStoredUser() {
+  return readStoredUser()
+}
+
+function getAccessToken() {
+  const user = getStoredUser()
+  return extractAccessToken(user)
+}
+
+function getAuthHeader(sessionUser) {
+  const token = extractAccessToken(sessionUser) || getAccessToken()
+  return isValidJwt(token) ? { Authorization: `Bearer ${token}` } : {}
+}
+
+function getTenantId(sessionUser) {
+  const user = sessionUser || getStoredUser()
+  return Number(user?.tenantId || user?.tenant_id || 0)
+}
+
+function normalizeSignedAssetUrl(url) {
+  if (!url || typeof url !== 'string') return url
+
+  try {
+    const signedUrl = new URL(url)
+    if (!signedUrl.pathname.startsWith('/api/assets/')) return url
+
+    const apiBase = new URL(API_CONFIG.AI_BASE_URL || API_CONFIG.BASE_URL)
+    signedUrl.protocol = apiBase.protocol
+    signedUrl.host = apiBase.host
+    return signedUrl.toString()
+  } catch {
+    return url
+  }
+}
+
+function normalizeAiAssetResponse(response) {
+  if (!response || typeof response !== 'object') return response
+  return {
+    ...response,
+    assets: Array.isArray(response.assets)
+      ? response.assets.map((asset) => ({ ...asset, signedUrl: normalizeSignedAssetUrl(asset.signedUrl) }))
+      : response.assets,
+    signedUrl: normalizeSignedAssetUrl(response.signedUrl),
+    imageUrl: normalizeSignedAssetUrl(response.imageUrl),
+    videoUrl: normalizeSignedAssetUrl(response.videoUrl),
+  }
+}
+
+function requireAiSession(sessionUser) {
+  const tenantId = getTenantId(sessionUser)
+  const authHeader = getAuthHeader(sessionUser)
+  if (!authHeader.Authorization) {
+    throw new Error('Please login again before using AI generation.')
+  }
+  if (!tenantId) {
+    throw new Error('AI workspace is missing. Please login again.')
+  }
+  return { tenantId, authHeader }
 }
 
 // Auth Services
@@ -448,39 +517,90 @@ export const profileService = {
 
 // AI Generation Services (Fal pipeline)
 export const aiService = {
-  async generateImage(prompt) {
-    return publicApiRequest('api/generate-image', {
-      method: 'POST',
-      body: JSON.stringify({ prompt }),
-    })
-  },
-
-  async generateVideo({ imageFile, imageUrl, prompt, duration = 5 }) {
+  async generateImage(prompt, sessionUser, imageFile) {
+    const { tenantId, authHeader } = requireAiSession(sessionUser)
     if (imageFile) {
       const formData = new FormData()
       formData.append('image', imageFile)
       formData.append('prompt', prompt)
-      formData.append('duration', String(duration))
+      formData.append('tenant_id', String(tenantId))
 
-      return publicApiRequest('api/generate-video', {
+      return normalizeAiAssetResponse(await publicApiRequest('api/generate-image', {
         method: 'POST',
         body: formData,
-        headers: {},
-      })
+        headers: authHeader,
+      }))
     }
 
-    return publicApiRequest('api/generate-video', {
+    return normalizeAiAssetResponse(await publicApiRequest('api/generate-image', {
+      method: 'POST',
+      body: JSON.stringify({ prompt, tenant_id: tenantId }),
+      headers: authHeader,
+    }))
+  },
+
+  async generateVideo({ imageFile, imageAssetId, imageUrl, prompt, duration = 5, sessionUser }) {
+    const { tenantId, authHeader } = requireAiSession(sessionUser)
+    if (imageFile) {
+      const formData = new FormData()
+      formData.append('image', imageFile)
+      formData.append('prompt', prompt)
+      formData.append('tenant_id', String(tenantId))
+      formData.append('duration', String(duration))
+
+      return normalizeAiAssetResponse(await publicApiRequest('api/generate-video', {
+        method: 'POST',
+        body: formData,
+        headers: authHeader,
+      }))
+    }
+
+    return normalizeAiAssetResponse(await publicApiRequest('api/generate-video', {
       method: 'POST',
       body: JSON.stringify({
+        image_asset_id: imageAssetId,
         image_url: imageUrl,
+        tenant_id: tenantId,
         prompt,
         duration,
       }),
-    })
+      headers: authHeader,
+    }))
   },
 
-  async getVideoStatus(taskId) {
-    return publicApiRequest(`api/video-status/${encodeURIComponent(taskId)}`)
+  async getVideoStatus(taskId, sessionUser) {
+    const { authHeader } = requireAiSession(sessionUser)
+    return normalizeAiAssetResponse(await publicApiRequest(`api/video-status/${encodeURIComponent(taskId)}`, {
+      headers: authHeader,
+    }))
+  },
+
+  async getAssetSignedUrl(assetId, sessionUser) {
+    const { authHeader } = requireAiSession(sessionUser)
+    return normalizeAiAssetResponse(await publicApiRequest(`api/assets/${encodeURIComponent(assetId)}/signed-url`, {
+      headers: authHeader,
+    }))
+  },
+
+  async getLatestImage(sessionUser) {
+    const { authHeader } = requireAiSession(sessionUser)
+    return normalizeAiAssetResponse(await publicApiRequest('api/assets/latest/image', {
+      headers: authHeader,
+    }))
+  },
+
+  async getGeneratedImages(sessionUser, { page = 1, limit = 5 } = {}) {
+    const { authHeader } = requireAiSession(sessionUser)
+    return normalizeAiAssetResponse(await publicApiRequest(`api/assets/images?page=${encodeURIComponent(page)}&limit=${encodeURIComponent(limit)}`, {
+      headers: authHeader,
+    }))
+  },
+
+  async getGeneratedVideos(sessionUser, { page = 1, limit = 2 } = {}) {
+    const { authHeader } = requireAiSession(sessionUser)
+    return normalizeAiAssetResponse(await publicApiRequest(`api/assets/videos?page=${encodeURIComponent(page)}&limit=${encodeURIComponent(limit)}`, {
+      headers: authHeader,
+    }))
   },
 }
 

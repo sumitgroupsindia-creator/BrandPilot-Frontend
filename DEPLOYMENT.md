@@ -2,7 +2,7 @@
 
 ## Deploy to public_html (Production)
 
-BrandPilot is now connected to your existing SG Digital Poster backend at `https://panel.sumitgroups.com/`.
+BrandPilot is now connected to your production backend at `https://panel.sumitgroups.com/`.
 
 ### Quick Deploy Steps
 
@@ -39,7 +39,7 @@ npm run build && cp -r dist/* /path/to/your/public_html/brandpilot/
 
 ✅ **Connected to:** `https://panel.sumitgroups.com/`  
 ✅ **API Key:** Configured  
-✅ **Endpoints:** All SG Digital Poster APIs mapped
+✅ **Endpoints:** All BrandPilot APIs mapped
 
 ### API Services Available
 
